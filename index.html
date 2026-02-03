@@ -1,0 +1,4347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPERY BUSES SERVICES - Luxury Bus Travel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Parisienne&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        /* Payment Method Styles */
+        .payment-method[data-method="mpesa"] {
+          background: linear-gradient(135deg, #FF0000, #CC0000);
+          color: white;
+        }
+        
+        .payment-method[data-method="airtel"] {
+          background: linear-gradient(135deg, #ED1C24, #C1272D);
+          color: white;
+        }
+        
+        .payment-method[data-method="tigo"] {
+          background: linear-gradient(135deg, #00AEEF, #FFD100);
+          color: #333;
+        }
+        
+        .payment-method[data-method="visa"] {
+          background: linear-gradient(135deg, #1a1f71, #3e5fbc);
+          color: white;
+        }
+        
+        .payment-method[data-method="paypal"] {
+          background: linear-gradient(135deg, #003087, #009cde);
+          color: white;
+        }
+        
+        .payment-method img {
+          filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+          background: rgba(255,255,255,0.2);
+          padding: 5px;
+          border-radius: 4px;
+        }
+
+        .payment-methods {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .payment-method {
+            flex: 1;
+            min-width: 120px;
+            border: 1px solid red;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .payment-method:hover {
+            border-color: #3498db;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .payment-method.selected {
+            border: 2px solid #2ecc71;
+            background-color: rgba(46, 204, 113, 0.1);
+        }
+        
+        .payment-method img {
+            height: 30px;
+            margin-bottom: 10px;
+        }
+        
+        .payment-form {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: floralwhite;
+            border-radius: 8px;
+        }
+        
+        .payment-form.active {
+            display: block;
+        }
+        
+        .payment-form input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .confirm-payment {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            width: 100%;
+        }
+        
+        /* More Button Styles */
+        .more-container {
+          position: fixed;
+          top: 20px;
+          right: 70px;
+          z-index: 1000;
+        }
+
+        .more-btn {
+          background: #3498db;
+          color: white;
+          border: none;
+          border-radius: 50%;
+          width: 40px;
+          height: 40px;
+          font-size: 16px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.3s;
+        }
+
+        .more-btn:hover {
+          background: #2980b9;
+          transform: scale(1.1);
+        }
+
+        .more-dropdown {
+          position: absolute;
+          right: 0;
+          top: 50px;
+          width: 200px;
+          background: white;
+          border-radius: 8px;
+          box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+          display: none;
+          flex-direction: column;
+          padding: 10px 0;
+        }
+
+        .more-dropdown.show {
+          display: flex;
+          animation: fadeIn 0.3s;
+        }
+
+        .more-dropdown a {
+          padding: 10px 15px;
+          color: #2c3e50;
+          text-decoration: none;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          cursor: pointer;
+        }
+
+        .more-dropdown a:hover {
+          background: #f5f5f5;
+          color: #3498db;
+        }
+
+        .more-dropdown i {
+          width: 20px;
+          text-align: center;
+        }
+        
+        /* Notification Styles */
+        .notification-container {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          z-index: 1000;
+        }
+
+        .notification-btn {
+          background: #3498db;
+          color: white;
+          border: none;
+          border-radius: 50%;
+          width: 40px;
+          height: 40px;
+          font-size: 18px;
+          cursor: pointer;
+          position: relative;
+          transition: all 0.3s;
+        }
+
+        .notification-btn:hover {
+          background: #2980b9;
+          transform: scale(1.1);
+        }
+
+        .notification-badge {
+          position: absolute;
+          top: -5px;
+          right: -5px;
+          background: #e74c3c;
+          color: white;
+          border-radius: 50%;
+          width: 20px;
+          height: 20px;
+          font-size: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .notification-dropdown {
+          position: absolute;
+          right: 0;
+          top: 50px;
+          width: 300px;
+          background: white;
+          border-radius: 8px;
+          box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+          display: none;
+        }
+
+        .notification-dropdown.show {
+          display: block;
+          animation: fadeIn 0.3s;
+        }
+
+        .notification-header {
+          padding: 15px;
+          border-bottom: 1px solid #eee;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .notification-header h4 {
+          margin: 0;
+          color: #2c3e50;
+        }
+
+        .mark-all-read {
+          color: #3498db;
+          font-size: 12px;
+          cursor: pointer;
+        }
+
+        .notification-list {
+          max-height: 400px;
+          overflow-y: auto;
+        }
+
+        .notification-item {
+          padding: 12px 15px;
+          border-bottom: 1px solid #f5f5f5;
+        }
+
+        .notification-item.unread {
+          background: #f8f9fa;
+        }
+
+        .notification-item p {
+          margin: 0 0 5px 0;
+          color: #2c3e50;
+        }
+
+        .notification-item small {
+          color: #7f8c8d;
+          font-size: 12px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 25px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #aaa;
+        }
+        
+        .modal-header {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        
+        /* Settings Modal Styles */
+        .setting-option {
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .setting-option input {
+            margin-right: 10px;
+        }
+        
+        .save-settings {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        
+        /* About Us Modal Styles */
+        .about-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        /* Rate Us Modal Styles */
+        .star-rating {
+            margin: 15px 0;
+            font-size: 24px;
+        }
+        
+        .star-rating i {
+            color: #ddd;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .star-rating i.active,
+        .star-rating i:hover {
+            color: #FFD700;
+        }
+        
+        .submit-rating {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        
+        /* Share Modal Styles */
+        .share-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .share-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .share-btn.facebook {
+            background-color: #3b5998;
+        }
+        
+        .share-btn.whatsapp {
+            background-color: #25D366;
+        }
+        
+        .share-btn.twitter {
+            background-color: #1DA1F2;
+        }
+        
+        .share-link {
+            display: flex;
+            margin-top: 15px;
+        }
+        
+        .share-link input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px 0 0 5px;
+        }
+        
+        .copy-link {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            padding: 0 15px;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+        }
+        
+        /* Help & Support Modal Styles */
+        .faq-item {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .contact-help {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        :root {
+            --primary-green: #2ecc71;
+            --primary-blue: #3498db;
+            --dark-text: #2c3e50;
+            --light-text: #ecf0f1;
+            --card-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: white;
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: var(--dark-text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        body {
+            background-color: white;
+            color: var(--dark-text);
+            line-height: 1.6;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        /* Barbatrick-style Title */
+        .barbatrick-title h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 4rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #2c3e50;
+            margin: 0;
+            text-shadow: 3px 3px 0 #3498db,
+                         6px 6px 0 rgba(0,0,0,0.1);
+        }
+
+        .title-underline {
+            height: 5px;
+            width: 200px;
+            background: linear-gradient(90deg, lawngreen, lawngreen );
+            margin: 0 auto;
+            border-radius: 3px;
+        }
+
+        .tagline {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 2px;
+            color: #3498db;
+            margin-top: 10px;
+            font-size: 1.5rem;
+        }
+        
+        /* Calligraphy Hero Styles */
+        .hero {
+            background-color: var(--primary-green);
+            padding: 40px 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .calligraphy-box {
+            background-color: rgba(255,255,255,0.15);
+            border: 2px solid white;
+            border-radius: 5px;
+            padding: 30px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .journey-text {
+            font-family: 'Parisienne', cursive;
+            font-size: 2.2rem;
+            color: white;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .comfort-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 4rem;
+            color: black;
+            margin: -10px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .arrive-text {
+            font-family: 'Parisienne', cursive;
+            font-size: 2rem;
+            color: white;
+            margin: 10px 0 0;
+        }
+
+        .style-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 4.5rem;
+            color: white;
+            margin: -15px 0 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        /* Bus Gallery Styles */
+        .bus-gallery {
+            margin-bottom: 30px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .gallery-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .gallery-container img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            transition: transform 0.3s;
+            border-radius: 4px;
+        }
+
+        .gallery-container img:hover {
+            transform: scale(1.02);
+        }
+
+        @media (max-width: 768px) {
+            .gallery-container {
+                grid-template-columns: 1fr;
+            }
+            .gallery-container img {
+                height: 200px;
+            }
+        }
+        
+        /* Shabiby Gallery Styles */
+        .route-network {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .route-line {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .city {
+            background: #3498db;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .connector {
+            margin: 0 10px;
+            font-size: 1.5rem;
+            color: #7f8c8d;
+        }
+        
+        /* Tanzanian Bus Gallery Styles */
+        .tanzania-buses {
+            margin: 0 auto 30px;
+            max-width: 1200px;
+        }
+
+        .bus-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            padding: 15px;
+        }
+
+        .bus-gallery img {
+            width: 100%;
+            height: 230px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            border: 2px solid #f5f5f5;
+        }
+
+        .bus-gallery img:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .bus-gallery {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .buses-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .bus-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s;
+        }
+        
+        .bus-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .bus-name {
+            font-weight: bold;
+            font-size: 20px;
+            color: var(--primary-blue);
+            margin-bottom: 5px;
+        }
+        
+        .bus-route {
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+        
+        .bus-price {
+            font-weight: bold;
+            font-size: 18px;
+            color: var(--primary-green);
+            margin-bottom: 10px;
+        }
+        
+        .vvip-badge {
+            background-color: #f39c12;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: inline-block;
+        }
+        
+        .about-section {
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .about-section h3 {
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+        
+        /* ===== MODERN CONTACT CARDS ===== */
+        .sticky-contact {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #25D366; /* WhatsApp green */
+            color: white;
+            padding: 12px 20px;
+            border-radius: 50px;
+            z-index: 1000;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        
+        /* Compact route grid */
+        .route-cities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        .route-cities .city {
+            background: #3498db;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .contact-info {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .download-section {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .download-btn {
+            padding: 10px 20px;
+            background-color: var(--dark-text);
+            color: white;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        .image-placeholder {
+            height: 150px;
+            background-color: #ddd;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #7f8c8d;
+        }
+        
+        .booking-form {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 30px;
+        }
+        
+        .booking-form h3 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            color: var(--primary-blue);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-group select, .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .submit-btn {
+            background-color: var(--primary-green);
+            color: blue;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        /* Logistics Details Styles */
+        .logistics-details {
+          display: none;
+          padding: 15px;
+          background: rgba(255,255,255,0.1);
+          border-radius: 8px;
+          margin-top: 15px;
+        }
+
+        .features-list {
+          margin: 15px 0;
+          padding-left: 20px;
+        }
+
+        .features-list li {
+          margin-bottom: 8px;
+        }
+
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          margin-top: 20px;
+        }
+
+        .stat-card {
+          background: rgba(255,255,255,0.2);
+          padding: 10px;
+          border-radius: 5px;
+          text-align: center;
+        }
+
+        .stat-number {
+          font-size: 24px;
+          font-weight: bold;
+        }
+
+        .stat-label {
+          font-size: 12px;
+        } 
+        
+        /* Dashboard Styles */
+        .dashboard-container {
+            display: flex;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .left-dashboard {
+            width: 280px;
+            background-color: #ecf0f1;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 20px;
+            height: fit-content;
+        }
+
+        .main-content {
+            flex: 1;
+        }
+
+        .dashboard-header {
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid lawngreen;
+        }
+
+        .dashboard-header h3 {
+            color: #2c3e50;
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .dashboard-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid blue;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: #3498db;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .card-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+
+        .card-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 25px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .modal-details {
+            margin-top: 20px;
+        }
+
+        .modal-details p {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        /* Enhance the Book button */
+        .book-btn {
+          background-color: #2ecc71;
+          color: white;
+          border: none;
+          padding: 12px 25px;
+          border-radius: 5px;
+          cursor: pointer;
+          font-size: 16px;
+          margin-top: 15px;
+        }
+        
+        /* Contact Symbols */
+        .contact-icon {
+            background-color: var(--primary-blue);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .contact-card {
+            text-align: center;
+            padding: 25px 15px;
+            transition: transform 0.3s;
+        }
+
+        .contact-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        /* Social Links Styles */
+        .social-icons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .social-icons a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: var(--dark-text);
+            font-weight: 500;
+            transition: transform 0.2s;
+        }
+
+        .social-icons a:hover {
+            transform: translateX(5px);
+        }
+
+        .facebook-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .instagram-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+        
+        /* Download Buttons with Icons */
+        .download-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            background-color: var(--dark-text);
+            color: white;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: transform 0.3s;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .download-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .small-text {
+            font-size: 12px;
+        }
+
+        .store-name {
+            font-size: 18px;
+        }
+
+        .fa-google-play, .fa-apple {
+            font-size: 28px;
+        }
+        
+        /* Add this to your CSS */
+        .barbatrick-title h1 {
+            transition: all 0.3s ease;
+        }
+
+        .barbatrick-title h1:hover {
+            transform: skewX(-5deg);
+            text-shadow: 3px 3px 0 #e74c3c,
+                         6px 6px 0 rgba(0,0,0,0.1);
+        }
+        
+        /* Animation (optional) */
+        .calligraphy-box p, 
+        .calligraphy-box h2 {
+            animation: fadeIn 1.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .map-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .map-title {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--primary-blue);
+        }
+        
+        .map-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .route-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .route-item {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 4px solid var(--primary-green);
+        }
+        
+        .route-distance {
+            color: var(--primary-blue);
+            font-weight: bold;
+        }
+        
+        @media (max-width: 768px) {
+            .route-list {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* SEAT SELECTION CONTAINER */
+        /* ===== GUARANTEED WORKING SEAT STYLES ===== */
+        .seat-selection-group {
+            margin: 20px 0;
+        }
+        
+        .seat-toggle {
+            padding: 12px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .seat-container {
+            display: none;
+            margin-top: 15px;
+        }
+        
+        .bus-front {
+            background: #3498db;
+            color: white;
+            text-align: center;
+            padding: 8px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .seats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            padding: 10px;
+        }
+        
+        .seat-row {
+            display: contents;
+        }
+        
+        .seat {
+            width: 60px;
+            height: 60px;
+            background: #2ecc71;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 5px;
+        }
+        
+        .seat:hover {
+            transform: scale(1.1);
+        }
+        
+        .seat.selected {
+            background: #f39c12;
+        }
+        
+        .seat.booked {
+            background: #e74c3c;
+            cursor: not-allowed;
+        }
+        
+        .seat-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .seat-legend span {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+            margin-right: 5px;
+        }
+        
+        .legend-available { background: #2ecc71; }
+        .legend-selected { background: #f39c12; }
+        .legend-booked { background: #e74c3c; }
+        
+        /* Payment Section Styles */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            /* MAKE SURE THIS COMES BEFORE ANY @MEDIA QUERIES */
+            @media (max-width: 768px) {
+                .buses-dashboard {
+                    grid-template-columns: 1fr;
+                }
+                
+                .contact-info {
+                    grid-template-columns: 1fr;
+                }
+                
+                .download-section {
+                    flex-direction: column;
+                    align-items: center;
+                }
+                
+                .payment-methods {
+                    flex-direction: column;
+                }
+            }
+            
+            /* Horizontal Contact Styles */
+            .contact-info {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 20px;
+                margin-bottom: 30px;
+            }
+            
+            .contact-card {
+                background-color: white;
+                border-radius: 8px;
+                padding: 15px;
+                box-shadow: var(--card-shadow);
+            }
+            
+            .contact-card h4 {
+                margin-bottom: 10px;
+                color: var(--primary-blue);
+            }
+            
+            .social-links {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .social-links a {
+                text-decoration: none;
+                transition: all 0.3s;
+                font-weight: 500;
+                padding: 5px;
+                border-radius: 4px;
+            }
+
+            .facebook-link {
+                color: #1877F2;
+                background: rgba(24, 119, 242, 0.1);
+            }
+
+            .instagram-link {
+                background: linear-gradient(45deg, #405DE6, #833AB4);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+                position: relative;
+            }
+
+            .instagram-link::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                border-radius: 4px;
+                background: linear-gradient(45deg, #405DE6, #833AB4);
+                opacity: 0.1;
+                z-index: -1;
+            }
+
+            @media (max-width: 768px) {
+                .contact-info {
+                    grid-template-columns: 1fr;
+                }
+            }
+            
+            /* Review System Styles */
+            .review-system {
+              background: white;
+              border-radius: 8px;
+              padding: 25px;
+              margin: 30px 0;
+            }
+
+            .review-summary {
+              display: flex;
+              gap: 40px;
+              margin-bottom: 30px;
+            }
+
+            .overall-rating {
+              text-align: center;
+              min-width: 120px;
+            }
+
+            .rating {
+              font-size: 36px;
+              font-weight: bold;
+              display: block;
+            }
+
+            .stars {
+              color: #FFD700;
+              margin: 5px 0;
+            }
+
+            .rating-bars {
+              flex: 1;
+            }
+
+            .bar-container {
+              display: flex;
+              align-items: center;
+              margin: 10px 0;
+            }
+
+            .bar {
+              flex: 1;
+              height: 8px;
+              background: #eee;
+              border-radius: 4px;
+              margin: 0 10px;
+            }
+
+            .fill {
+              height: 100%;
+              background: var(--primary-green);
+              border-radius: 4px;
+            }
+
+            /* Review Form */
+            .review-form {
+              background: #f9f9f9;
+              padding: 20px;
+              border-radius: 8px;
+              margin-bottom: 30px;
+            }
+
+            .star-rating i {
+              cursor: pointer;
+              font-size: 24px;
+              color: #ddd;
+              transition: all 0.2s;
+            }
+
+            .star-rating i:hover,
+            .star-rating i.active {
+              color: #FFD700;
+            }
+
+            /* Review Cards */
+            .review-card {
+              display: flex;
+              gap: 20px;
+              padding: 20px 0;
+              border-bottom: 1px solid #eee;
+            }
+
+            .reviewer img {
+              width: 50px;
+              height: 50px;
+              border-radius: 50%;
+              object-fit: cover;
+            }
+
+            .review-photos img {
+              width: 100px;
+              height: 100px;
+              object-fit: cover;
+              border-radius: 4px;
+              margin-top: 10px;
+            }
+        }
+
+        /* ===== NEW STYLES FOR ADDED FEATURES ===== */
+        
+        /* User Authentication Flow */
+        .auth-container {
+            max-width: 500px;
+            margin: 50px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .auth-tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .auth-tab.active {
+            border-bottom: 2px solid var(--primary-blue);
+            color: var(--primary-blue);
+            font-weight: bold;
+        }
+        
+        .auth-form {
+            display: none;
+        }
+        
+        .auth-form.active {
+            display: block;
+        }
+        
+        .auth-form input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .auth-form button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .social-login {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .social-login p {
+            color: #7f8c8d;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .social-login p::before,
+        .social-login p::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 30%;
+            height: 1px;
+            background: #ddd;
+        }
+        
+        .social-login p::before {
+            left: 0;
+        }
+        
+        .social-login p::after {
+            right: 0;
+        }
+        
+        .social-login-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .social-btn {
+            padding: 10px 15px;
+            border-radius: 4px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .google-btn {
+            background: #DB4437;
+        }
+        
+        .facebook-btn {
+            background: #4267B2;
+        }
+        
+        .forgot-password {
+            text-align: right;
+            margin-top: -10px;
+            margin-bottom: 15px;
+        }
+        
+        .forgot-password a {
+            color: var(--primary-blue);
+            text-decoration: none;
+            font-size: 14px;
+        }
+        
+        /* User Dashboard */
+        .user-dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 30px auto;
+        }
+        
+        .user-sidebar {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            height: fit-content;
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+        }
+        
+        .user-name {
+            font-weight: bold;
+        }
+        
+        .user-email {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        .user-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .user-menu li {
+            margin-bottom: 10px;
+        }
+        
+        .user-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            color: var(--dark-text);
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        
+        .user-menu a:hover,
+        .user-menu a.active {
+            background: rgba(52, 152, 219, 0.1);
+            color: var(--primary-blue);
+        }
+        
+        .user-content {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .dashboard-title {
+            margin-bottom: 20px;
+            color: var(--primary-blue);
+        }
+        
+        .upcoming-trips {
+            margin-bottom: 30px;
+        }
+        
+        .trip-card {
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .trip-info h4 {
+            margin: 0 0 5px 0;
+            color: var(--primary-blue);
+        }
+        
+        .trip-info p {
+            margin: 0;
+            color: #7f8c8d;
+        }
+        
+        .trip-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .trip-btn {
+            padding: 8px 15px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .download-btn {
+            background: var(--primary-green);
+            color: white;
+        }
+        
+        .cancel-btn {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        /* Admin Panel */
+        .admin-panel {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 30px auto;
+        }
+        
+        .admin-sidebar {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            height: fit-content;
+        }
+        
+        .admin-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .admin-menu li {
+            margin-bottom: 10px;
+        }
+        
+        .admin-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            color: var(--dark-text);
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        
+        .admin-menu a:hover,
+        .admin-menu a.active {
+            background: rgba(52, 152, 219, 0.1);
+            color: var(--primary-blue);
+        }
+        
+        .admin-content {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .admin-title {
+            margin-bottom: 20px;
+            color: var(--primary-blue);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .add-new {
+            background: var(--primary-green);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .admin-table th,
+        .admin-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .admin-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .action-btn {
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .edit-btn {
+            background: #3498db;
+            color: white;
+        }
+        
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        /* Breadcrumbs */
+        .breadcrumbs {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .breadcrumbs a {
+            color: var(--primary-blue);
+            text-decoration: none;
+        }
+        
+        .breadcrumbs span {
+            margin: 0 5px;
+            color: #7f8c8d;
+        }
+        
+        /* Search Bar */
+        .search-container {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .search-bar {
+            width: 100%;
+            padding: 12px 15px 12px 40px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7f8c8d;
+        }
+        
+        /* Countdown Timer */
+        .countdown-timer {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .timer-text {
+            font-weight: bold;
+            color: var(--dark-text);
+        }
+        
+        .timer-display {
+            font-weight: bold;
+            color: #e74c3c;
+            font-size: 18px;
+        }
+        
+        /* Live Seat Availability */
+        .seat-availability {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .availability-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #2ecc71;
+        }
+        
+        .availability-indicator.low {
+            background: #f39c12;
+        }
+        
+        .availability-indicator.none {
+            background: #e74c3c;
+        }
+        
+        /* Interactive Map */
+        #routeMap {
+            height: 400px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        /* Price Calculator */
+        .price-calculator {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .calculator-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .calculator-total {
+            font-weight: bold;
+            font-size: 18px;
+            color: var(--primary-green);
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+        }
+        
+        /* Accessibility */
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            background: #000;
+            color: white;
+            padding: 10px;
+            z-index: 100;
+        }
+        
+        .skip-link:focus {
+            left: 0;
+        }
+        
+        /* Focus styles for keyboard navigation */
+        a:focus, button:focus, input:focus, select:focus, textarea:focus {
+            outline: 2px solid var(--primary-blue);
+            outline-offset: 2px;
+        }
+        
+        /* Screen reader only class */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+        
+        /* Payment Status Tracking */
+        .payment-status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-icon {
+            font-size: 24px;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 992px) {
+            .user-dashboard,
+            .admin-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .user-sidebar,
+            .admin-sidebar {
+                order: 2;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .trip-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .trip-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+            
+            .admin-table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+        /* Review Button Styles */
+.review-container {
+  position: fixed;
+  top: 20px;
+  right: 120px; /* Adjust based on your other buttons */
+  z-index: 1000;
+}
+
+.review-btn {
+  background: #f39c12;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.3s;
+}
+
+.review-btn:hover {
+  background: #e67e22;
+  transform: scale(1.1);
+}
+
+.review-badge {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  background: #e74c3c;
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.review-dropdown {
+  position: absolute;
+  right: 0;
+  top: 50px;
+  width: 300px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  display: none;
+  animation: fadeIn 0.3s;
+  z-index: 1001;
+}
+
+.review-dropdown.show {
+  display: block;
+}
+
+.review-header {
+  padding: 15px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.close-reviews {
+  color: #aaa;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.review-list {
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.review-item {
+  display: flex;
+  gap: 15px;
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.reviewer img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.review-content {
+  flex: 1;
+}
+
+.review-content .stars {
+  color: #FFD700;
+  margin: 5px 0;
+}
+
+.review-content p {
+  margin: 5px 0;
+  font-size: 14px;
+}
+
+.review-content small {
+  color: #7f8c8d;
+  font-size: 12px;
+}
+
+/* ===== NEW FEATURES STYLES ===== */
+/* Local Business Partnerships */
+.partnership-section {
+  background: white;
+  border-radius: 8px;
+  padding: 25px;
+  margin: 30px 0;
+  box-shadow: var(--card-shadow);
+}
+
+.partnership-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.partner-card {
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 15px;
+  text-align: center;
+  transition: transform 0.3s;
+}
+
+.partner-card:hover {
+  transform: translateY(-5px);
+}
+
+.partner-logo {
+  height: 80px;
+  width: 80px;
+  object-fit: contain;
+  margin: 0 auto 10px;
+}
+
+/* Group Booking Discounts */
+.discount-section {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 25px;
+  margin: 30px 0;
+}
+
+.discount-levels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.discount-level {
+  flex: 1;
+  min-width: 150px;
+  text-align: center;
+  padding: 15px;
+  background: white;
+  border-radius: 8px;
+  margin: 10px;
+  box-shadow: var(--card-shadow);
+}
+
+.discount-percentage {
+  font-size: 24px;
+  font-weight: bold;
+￼
+Tigo Pesa
+
+￼
+Visa Card
+
+￼
+PayPal
+
+Group Booking Discounts
+Traveling with a group? Enjoy special discounts when you book together:
+  color: var(--primary-green);
+  margin: 10px 0;
+}
+
+/* Carbon Offset Option */
+.carbon-offset {
+  background: #e8f5e9;
+  border-radius: 8px;
+  padding: 20px;
+  margin: 30px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.carbon-info {
+  flex: 1;
+}
+
+.carbon-toggle {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 34px;
+}
+
+.carbon-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.carbon-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: .4s;
+  border-radius: 34px;
+}
+
+.carbon-slider:before {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+
+input:checked + .carbon-slider {
+  background-color: var(--primary-green);
+}
+
+input:checked + .carbon-slider:before {
+  transform: translateX(26px);
+}
+
+.carbon-amount {
+  font-weight: bold;
+  color: var(--primary-green);
+  margin-left: 15px;
+}
+/* Modern Menu Styles */
+.nav-container {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 1000;
+}
+
+.menu-toggle {
+  background: #2ecc71;
+  color: white;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transition: all 0.3s;
+}
+
+.main-menu {
+  width: 280px;
+  background: blue;
+  border-radius: 12px;
+  padding: 15px;
+  margin-top: 10px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+  display: none;
+}
+
+.main-menu.show {
+  display: block;
+  animation: fadeIn 0.3s;
+}
+
+.menu-item {
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s;
+}
+
+.menu-item:hover {
+  background: #f8f9fa;
+}
+
+.menu-item i {
+  color: #3498db;
+  width: 40px;
+  text-align: center;
+}
+
+.menu-content {
+  display: none;
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  margin-top: 10px;
+  border-left: 3px solid #3498db;
+}
+
+.content-btn {
+  background: #3498db;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 5px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+.toggle-btn {
+  width: 100%;
+  padding: 12px;
+  background: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nav-container {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 1000;
+}
+
+.menu-toggle {
+  background: #2ecc71;
+  color: white;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transition: all 0.3s;
+}
+
+.main-menu {
+  width: 400px;
+  background: seagreen;
+  border-radius: 20px;
+  padding: 15px;
+  margin-top: 20px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+  display: none;
+}
+
+.main-menu.show {
+  display: block;
+  animation: fadeIn 0.3s;
+}
+
+.menu-item {
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s;
+}
+
+.menu-item:hover {
+  background: #f8f9fa;
+}
+
+.menu-item i {
+  color: #3498db;
+  width: 30px;
+  text-align: center;
+}
+
+.menu-content {
+  display: none;
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  margin-top: 10px;
+  border-left: 3px solid #3498db;
+}
+
+.content-btn {
+  background: #3498db;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 5px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+.toggle-btn {
+  width: 100%;
+  padding: 12px;
+  background: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+    </style>
+</head>
+<body>
+    <!-- Skip link for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <!-- More Options Icon Button -->
+    <div class="more-container">
+      <button class="more-btn" id="moreBtn" aria-label="More options">
+        <i class="fas fa-ellipsis-v"></i>
+      </button>
+      <div class="more-dropdown" id="moreDropdown">
+        <a data-modal="settings"><i class="fas fa-cog"></i> Settings</a>
+        <a data-modal="help"><i class="fas fa-question-circle"></i> Help & Support</a>
+        <a data-modal="about"><i class="fas fa-info-circle"></i> About Us</a>
+        <a data-modal="share"><i class="fas fa-share-alt"></i> Share</a>
+        <a data-modal="rate"><i class="fas fa-star"></i> Rate Us</a>
+      </div>
+    </div>
+    
+    <!-- Notification Button -->
+    <div class="notification-container">
+      <button class="notification-btn" id="notificationBtn">
+        <i class="fas fa-bell"></i>
+        <span class="notification-badge">3</span>
+      </button>
+      <div class="notification-dropdown" id="notificationDropdown">
+        <div class="notification-header">
+          <h4>Notifications</h4>
+          <span class="mark-all-read">Mark all as read</span>
+        </div>
+        <div class="notification-list">
+          <div class="notification-item unread">
+            <p>Your booking for Dar-Bukoba is confirmed</p>
+            <small>10 mins ago</small>
+          </div>
+          <div class="notification-item">
+            <p>New route available: Dar to Arusha</p>
+            <small>2 hours ago</small>
+          </div>
+          <div class="notification-item">
+            <p>Your payment for trip to Dodoma was successful</p>
+            <small>5 hours ago</small>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Add this near your notification/more buttons (around line ~100 in your HTML) -->
+<div class="review-container">
+  <button class="review-btn" id="reviewBtn" aria-label="Customer reviews">
+    <i class="fas fa-star"></i>
+    <span class="review-badge">4.8</span>
+  </button>
+  <div class="review-dropdown" id="reviewDropdown">
+    <div class="review-header">
+      <h4>Customer Reviews</h4>
+      <span class="close-reviews">&times;</span>
+    </div>
+    <div class="review-list">
+      <div class="review-item">
+        <div class="reviewer">
+          <img src="/home/justine-techland/Desktop/background/Screenshot_20250612-225221.jpg" alt="Justine karugaba.">
+        </div>
+        <div class="review-content">
+          <h4>John D.</h4>
+          <div class="stars">
+            <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+          </div>
+          <p>Excellent service! The bus was clean and comfortable.</p>
+          <small>Posted on 15 June 2025</small>
+               <!-- Local Business Partnerships Section -->
+            <section class="partnership-section">
+                <h3>Local Business Partnerships</h3>
+                <p>We partner with local businesses along our routes to provide exclusive discounts and benefits to our passengers.</p>
+                
+                <div class="partner-grid">
+                    <div class="partner-card">
+                        <img src="https://via.placeholder.com/80" class="partner-logo" alt="Hotel Partner">
+                        <h4>Serena Hotels</h4>
+                        <p>15% discount for Supery passengers</p>
+                    </div>
+                    <div class="partner-card">
+                        <img src="https://via.placeholder.com/80" class="partner-logo" alt="Restaurant Partner">
+                        <h4>Simba Restaurant</h4>
+                        <p>Free drink with any meal</p>
+                    </div>
+                    <div class="partner-card">
+                        <img src="https://via.placeholder.com/80" class="partner-logo" alt="Tour Partner">
+                        <h4>Kilimanjaro Tours</h4>
+                        <p>10% off safari packages</p>
+                    </div>
+                    <div class="partner-card">
+                        <img src="https://via.placeholder.com/80" class="partner-logo" alt="Shop Partner">
+                        <h4>Zanzibar Curios</h4>
+                        <p>Special prices for bus travelers</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+      </div>
+      <!-- Add more review items as needed -->
+    </div>
+  </div>
+</div>
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> Settings</h2>
+            </div>
+            <div class="modal-body">
+                <h3>Notification Preferences</h3>
+                <div class="setting-option">
+                    <input type="checkbox" id="notify-bookings" checked>
+                    <label for="notify-bookings">Booking confirmations</label>
+                </div>
+                <div class="setting-option">
+                    <input type="checkbox" id="notify-promos" checked>
+                    <label for="notify-promos">Promotions & offers</label>
+                </div>
+                
+                <h3>Language</h3>
+                <select class="form-control">
+                    <option>English</option>
+                    <option selected>Swahili</option>
+                </select>
+                
+                <h3>Theme</h3>
+                <select class="form-control">
+                    <option selected>Light</option>
+                    <option>Dark</option>
+                </select>
+                
+                <button class="save-settings">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Us Modal -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> About Supery Buses</h2>
+            </div>
+            <div class="modal-body">
+                <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80" class="about-image" alt="Supery Buses">
+                <p>Founded in 2010, Supery Buses is Tanzania's premier luxury bus service, connecting major cities with comfort and reliability.</p>
+                
+                <h3>Our Mission</h3>
+                <p>To provide safe, affordable, and comfortable travel experiences across Tanzania with our modern fleet of buses.</p>
+                
+                <h3>Our Values</h3>
+                <ul>
+                    <li>Customer satisfaction is our top priority</li>
+                    <li>Safety first in all our operations</li>
+                    <li>Innovation in service delivery</li>
+                    <li>Environmental responsibility</li>
+                </ul>
+                
+                <h3>Our Fleet</h3>
+                <ul>
+                    <li>20+ modern VVIP buses</li>
+                    <li>Free WiFi and charging ports</li>
+                    <li>Comfortable reclining seats</li>
+                    <li>On-board entertainment</li>
+                    <li>Professional drivers</li>
+                </ul>
+                
+                <h3>Our Achievements</h3>
+                <p>With over 1 million satisfied customers, we've been awarded "Best Bus Service in Tanzania" for 5 consecutive years.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help & Support Modal -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help Center</h2>
+            </div>
+            <div class="modal-body">
+                <div class="faq-item">
+                    <h3>How do I book a ticket?</h3>
+                    <p>1. Select your route and date<br>
+                    2. Choose your preferred bus<br>
+                    3. Select your seat(s)<br>
+                    4. Complete payment via M-Pesa, Airtel Money, or Tigo Pesa</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>Can I cancel my booking?</h3>
+                    <p>Yes! You can cancel your booking up to 24 hours before departure for a 90% refund. Cancellations within 24 hours receive a 50% refund.</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>What if I miss my bus?</h3>
+                    <p>Please contact our customer service immediately. We may be able to reschedule you on the next available bus for a small fee.</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>Do you offer student discounts?</h3>
+                    <p>Yes, we offer 15% discount for students with valid ID cards. Please present your ID when boarding.</p>
+                </div>
+                
+                <div class="faq-item">
+                    <h3>Are pets allowed on board?</h3>
+                    <p>Small pets in carriers are allowed on some routes. Please contact customer service before booking.</p>
+                </div>
+                
+                <div class="contact-help">
+                    <h3>Need more help?</h3>
+                    <p><i class="fas fa-phone"></i> Call: 0712345678<br>
+                    <i class="fas fa-envelope"></i> Email: help@superybuses.co.tz<br>
+                    <i class="fas fa-map-marker-alt"></i> Visit: Shekilango, Dar es Salaam<br>
+                    <i class="fas fa-clock"></i> Hours: 6:00 AM - 10:00 PM daily</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rate Us Modal -->
+    <div id="rateModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2><i class="fas fa-star"></i> Rate Our Service</h2>
+            </div>
+            <div class="modal-body">
+                <p>How would you rate your experience with Supery Buses?</p>
+                <div class="star-rating">
+                    <i class="fas fa-star" data-rating="1"></i>
+                    <i class="fas fa-star" data-rating="2"></i>
+                    <i class="fas fa-star" data-rating="3"></i>
+                    <i class="fas fa-star" data-rating="4"></i>
+                    <i class="fas fa-star" data-rating="5"></i>
+                </div>
+                <div class="form-group">
+                    <label for="review-title">Review Title</label>
+                    <input type="text" id="review-title" placeholder="Summarize your experience">
+                </div>
+                <textarea placeholder="Tell us about your experience (what you liked, what we could improve)..." rows="4" style="width: 100%; padding: 10px;"></textarea>
+                <div class="form-group">
+                    <label>Would you recommend Supery Buses to others?</label>
+                    <div>
+                        <input type="radio" id="recommend-yes" name="recommend" value="yes">
+                        <label for="recommend-yes">Yes</label>
+                        <input type="radio" id="recommend-no" name="recommend" value="no">
+                        <label for="recommend-no">No</label>
+                    </div>
+                </div>
+                <button class="submit-rating">Submit Review</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2><i class="fas fa-share-alt"></i> Share Supery Buses</h2>
+            </div>
+            <div class="modal-body">
+                <p>Help others discover our services:</p>
+                <div class="share-buttons">
+                    <button class="share-btn facebook" id="shareFacebook">
+                        <i class="fab fa-facebook"></i> Facebook
+                    </button>
+                    <button class="share-btn whatsapp" id="shareWhatsapp">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </button>
+                    <button class="share-btn twitter" id="shareTwitter">
+                        <i class="fab fa-twitter"></i> Twitter
+                    </button>
+                </div>
+                <p>Or copy this link to share:</p>
+                <div class="share-link">
+                    <input type="text" id="shareUrl" value="https://superybuses.co.tz" readonly>
+                    <button class="copy-link" id="copyLink">Copy</button>
+                </div>
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>Share your booking reference (optional):</label>
+                    <input type="text" placeholder="Enter your booking reference">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- User Authentication Modal -->
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="auth-container">
+                <div class="auth-tabs">
+                    <div class="auth-tab active" data-tab="login">Login</div>
+                    <div class="auth-tab" data-tab="signup">Sign Up</div>
+                </div>
+                
+                <div class="auth-form active" id="loginForm">
+                    <form id="login">
+                        <div class="form-group">
+                            <input type="email" placeholder="Email or Phone Number" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="password" placeholder="Password" required>
+                        </div>
+                        <div class="forgot-password">
+                            <a href="#" id="forgotPassword">Forgot password?</a>
+                        </div>
+                        <button type="submit">Login</button>
+                    </form>
+                    
+                    <div class="social-login">
+                        <p>Or login with</p>
+                        <div class="social-login-buttons">
+                            <a href="#" class="social-btn google-btn">
+                                <i class="fab fa-google"></i> Google
+                            </a>
+                            <a href="#" class="social-btn facebook-btn">
+                                <i class="fab fa-facebook-f"></i> Facebook
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="auth-form" id="signupForm">
+                    <form id="signup">
+                        <div class="form-group">
+                            <input type="text" placeholder="Full Name" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="email" placeholder="Email" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="tel" placeholder="Phone Number" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="password" placeholder="Password" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="password" placeholder="Confirm Password" required>
+                        </div>
+                        <button type="submit">Create Account</button>
+                    </form>
+                    
+                    <div class="social-login">
+                        <p>Or sign up with</p>
+                        <div class="social-login-buttons">
+                            <a href="#" class="social-btn google-btn">
+                                <i class="fab fa-google"></i> Google
+                            </a>
+                            <a href="#" class="social-btn facebook-btn">
+                                <i class="fab fa-facebook-f"></i> Facebook
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Forgot Password Modal -->
+    <div id="forgotModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2><i class="fas fa-key"></i> Reset Password</h2>
+            </div>
+            <div class="modal-body">
+                <p>Enter your email or phone number to receive a password reset link</p>
+                <form id="forgotForm">
+                    <div class="form-group">
+                        <input type="text" placeholder="Email or Phone Number" required>
+                    </div>
+                    <button type="submit" class="submit-btn">Send Reset Link</button>
+                </form>
+                <p style="margin-top: 15px; text-align: center;">
+                    Remember your password? <a href="#" id="backToLogin">Login here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- OTP Verification Modal -->
+    <div id="otpModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h2><i class="fas fa-mobile-alt"></i> Verify Your Account</h2>
+            </div>
+            <div class="modal-body">
+                <p>We've sent a 6-digit code to your phone number ending with ******789</p>
+                <form id="otpForm">
+                    <div class="form-group">
+                        <input type="text" placeholder="Enter OTP" maxlength="6" pattern="\d{6}" required>
+                    </div>
+                    <button type="submit" class="submit-btn">Verify & Continue</button>
+                </form>
+                <p style="margin-top: 15px; text-align: center;">
+                    Didn't receive code? <a href="#" id="resendOtp">Resend OTP</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="dashboard-container" id="main-content">
+        <aside class="left-dashboard">
+          <!-- Mobile-Friendly Menu System -->
+<div class="nav-container">
+  <!-- Menu Toggle Button -->
+  <button class="menu-toggle" id="menuToggle">
+    <i class="fas fa-bars"></i>
+  </button>
+
+  <nav class="main-menu" id="mainMenu">
+    <!-- HOME -->
+    <div class="menu-item" onclick="showContent('homeContent')">
+      <i class="fas fa-home"></i>
+      <span>HOME</span>
+      <div class="menu-content" id="homeContent">
+        <h4>Welcome to Supery Buses</h4>
+        <p>Book luxury buses across Tanzania with our easy online system.</p>
+        <button class="content-btn">View Dashboard</button>
+      </div>
+    </div>
+
+    <!-- ABOUT US -->
+    <div class="menu-item" onclick="showContent('aboutContent')">
+      <i class="fas fa-info-circle"></i>
+      <span>ABOUT US</span>
+      <div class="menu-content" id="aboutContent">
+        <h4>Our Services</h4>
+        <p>20+ modern buses serving 15 routes nationwide since 2010.</p>
+        <button class="content-btn">Our Fleet</button>
+      </div>
+    </div>
+
+    <!-- BLOG -->
+    <div class="menu-item" onclick="showContent('blogContent')">
+      <i class="fas fa-blog"></i>
+      <span>BLOG</span>
+      <div class="menu-content" id="blogContent">
+        <h4>Travel Updates</h4>
+        <p>Latest news: New Dar-Arusha express route launching June 2024.</p>
+        <button class="content-btn">Read Articles</button>
+      </div>
+    </div>
+
+    <!-- CONTACT -->
+    <div class="menu-item" onclick="showContent('contactContent')">
+      <i class="fas fa-envelope"></i>
+      <span>CONTACT</span>
+      <div class="menu-content" id="contactContent">
+        <h4>Get Help</h4>
+        <p>Call: +255 712 345 678<br>Email: help@superybuses.co.tz</p>
+        <button class="content-btn">Contact Form</button>
+      </div>
+    </div>
+
+    <!-- Hide Sections Toggle -->
+    <button class="toggle-btn" id="toggleSections">
+      <i class="fas fa-eye-slash"></i>
+      <span>Hide Sections</span>
+    </button>
+  </nav>
+</div>
+        </aside>
+
+        <main class="main-content">
+            <!-- Breadcrumbs -->
+            <div class="breadcrumbs">
+                <a href="#">Home</a>
+                <span>/</span>
+                <a href="#">Dar es Salaam</a>
+                <span>/</span>
+                <a href="#">Arusha</a>
+                <span>/</span>
+                <span>Book</span>
+            </div>
+            
+            <!-- Search Bar -->
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-bar" placeholder="Search routes or buses...">
+            </div>
+            
+            <header>
+                <div class="barbatrick-title">
+                    <h1>SUPERY BUSES SERVICES</h1>
+                    <div class="title-underline"></div>
+                </div>
+                <p class="tagline">Luxury Bus Travel</p>
+            </header>
+            
+          
+           
+            <section class="route-network" style="margin-top: 20px;">
+                <h3 style="text-align: center;">MIPANGILIO WA MABASI YETU</h3>
+                <p style="text-align: center; margin-bottom: 10px;"><strong>Huduma zetu kwenye miji hii:</strong></p>
+                <div class="route-cities">
+                    <span class="city">Dar</span>
+                    <span class="city">Dodoma</span>
+                    <span class="city">Arusha</span>
+                    <span class="city">Mwanza</span>
+                    <span class="city">Mbeya</span>
+                    <span class="city">Bukoba</span>
+                    <span class="city">Tanga</span>
+                    <span class="city">Morogoro</span>
+                </div>
+                <p style="text-align: center; margin-top: 10px; color: #7f8c8d;">
+                    <i class="fas fa-info-circle"></i> Chagua basi hapo chini kwa safari yako!
+                </p>
+            </section>
+
+            <!-- Interactive Map -->
+            <div class="map-container">
+                <h3 class="map-title">Our Route Network</h3>
+                <div id="routeMap"></div>
+                <div class="route-list">
+                    <div class="route-item">
+                        <h4>Dar es Salaam to Arusha</h4>
+                        <p><span class="route-distance">450 km</span> • 8-9 hours</p>
+                    </div>
+                    <div class="route-item">
+                        <h4>Dar es Salaam to Mwanza</h4>
+                        <p><span class="route-distance">1,100 km</span> • 18-20 hours</p>
+                    </div>
+                    <div class="route-item">
+                        <h4>Dar es Salaam to Dodoma</h4>
+                        <p><span class="route-distance">450 km</span> • 6-7 hours</p>
+                    </div>
+                    <div class="route-item">
+                        <h4>Dar es Salaam to Mbeya</h4>
+                        <p><span class="route-distance">860 km</span> • 12-13 hours</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Price Calculator -->
+            <div class="price-calculator">
+                <h3>Trip Price Calculator</h3>
+                <div class="calculator-row">
+                    <span>Base Fare (Dar to Arusha)</span>
+                    <span>TZS 65,000</span>
+                </div>
+                <div class="calculator-row">
+                    <span>Seat Selection (2 seats)</span>
+                    <span>TZS 10,000</span>
+                </div>
+                <div class="calculator-row">
+                    <span>Insurance</span>
+                    <span>TZS 5,000</span>
+                </div>
+                <div class="calculator-total">
+                    <span>Total</span>
+                    <span>TZS 80,000</span>
+                </div>
+            </div>
+
+            <!-- ======= NEW FEATURES ADDED HERE ======= -->
+       
+
+            
+
+           
+            <!-- Carbon Offset Option -->
+            <section class="carbon-offset">
+                <div class="carbon-info">
+                    <h3>Offset Your Carbon Footprint</h3>
+                    <p>Help us plant trees and reduce environmental impact by adding a small carbon offset fee to your ticket.</p>
+                </div>
+                <div>
+                    <label class="carbon-toggle">
+                        <input type="checkbox" id="carbonOffsetToggle">
+                        <span class="carbon-slider"></span>
+                    </label>
+                    <span class="carbon-amount">+ TZS 2,000</span>
+                </div>
+            </section>
+            
+            <!-- ======= END OF NEW FEATURES ======= -->
+
+            <!-- ======= NEW: STICKY WHATSAPP BUTTON ======= -->
+            <a href="https://wa.me/255712345678" class="sticky-contact">
+                <i class="fab fa-whatsapp"></i> WhatsApp
+            </a>
+            
+            <section class="buses-dashboard">
+                <div class="bus-card">
+                    <div class="bus-name">HAPPY NATION</div>
+                    <div class="bus-route">DAR - BUKOBA</div>
+                    <div class="bus-price">TSH 70,000/-</div>
+                    <span class="vvip-badge">VVIP</span>
+                </div>
+                
+                <div class="bus-card">
+                    <div class="bus-name">SHABIBY LINE</div>
+                    <div class="bus-route">DAR - DODOMA</div>
+                    <div class="bus-price">TSH 90,000/-</div>
+                    <span class="vvip-badge">VVIP</span>
+                </div>
+                
+                <div class="bus-card">
+                    <div class="bus-name">ABOOD</div>
+                    <div class="bus-route">DAR - BUKOBA</div>
+                    <div class="bus-price">TSH 70,000/-</div>
+                    <span class="vvip-badge">VVIP</span>
+                </div>
+                
+                <div class="bus-card">
+                    <div class="bus-name">CITY BOYS</div>
+                    <div class="bus-route">BUKOBA - MBEYA</div>
+                    <div class="bus-price">TSH 60,000/-</div>
+                    <span class="vvip-badge">VVIP</span>
+                </div>
+                
+                <div class="bus-card">
+                    <div class="bus-name">KATARAMA</div>
+                    <div class="bus-route">DAR - MWANZA</div>
+                    <div class="bus-price">TSH 50,000/-</div>
+                    <span class="vvip-badge">VVIP</span>
+                </div>
+                
+                <div class="bus-card">
+                    <div class="bus-name">BM COACH</div>
+                    <div class="bus-route">DAR - ARUSHA</div>
+                    <div class="bus-price">TSH 65,000/-</div>
+                    <span class="vvip-badge">VVIP</span>
+                </div>
+            </section>
+            
+            <section class="booking-form" style="margin-top: 30px;">
+                <h3>FANYA BOOKING YAKO</h3>
+                <p>Tafadhali jaza fomu hapa chini</p>
+                
+                <form id="bookingForm">
+                    <div class="form-group">
+                        <label for="from">Mahali unatoka</label>
+                        <select id="from" required>
+                            <option value="">Chagua mahali unatoka</option>
+                            <option value="DAR">Dar es Salaam</option>
+                            <option value="DOD">Dodoma</option>
+                            <option value="ARU">Arusha</option>
+                            <option value="MBE">Mbeya</option>
+                            <option value="BUK">Bukoba</option>
+                            <option value="MORO">Morogoro</option>
+                            <option value="TAN">Tanga</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="to">Mahali unakoelekea</label>
+                        <select id="to" required>
+                            <option value="">Chagua mahali unakoelekea</option>
+                            <option value="DAR">Dar es Salaam</option>
+                            <option value="DOD">Dodoma</option>
+                            <option value="ARU">Arusha</option>
+                            <option value="MBE">Mbeya</option>
+                            <option value="BUK">Bukoba</option>
+                            <option value="MWA">Mwanza</option>
+                            <option value="MORO">Morogoro</option>
+                            <option value="TAN">Tanga</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="date">Tarehe ya safari</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="passengerName">Jina la abiria</label>
+                        <input type="text" id="passengerName" placeholder="Weka jina lako kamili" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phoneNumber">Namba ya simu</label>
+                        <input type="tel" id="phoneNumber" placeholder="Weka namba yako ya simu" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="busNumber">Namba ya basi</label>
+                        <select id="busNumber" required>
+                            <option value="">Chagua basi</option>
+                            <option value="HAPPY NATION">HAPPY NATION</option>
+                            <option value="SHABIBY LINE">SHABIBY LINE</option>
+                            <option value="ABOOD">ABOOD</option>
+                            <option value="CITY BOYS">CITY BOYS</option>
+                            <option value="KATARAMA">KATARAMA</option>
+                            <option value="BM COACH">BM COACH</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="departureTime">Muda wa kuondoka</label>
+                        <select id="departureTime" required>
+                            <option value="">Chagua muda</option>
+                            <option value="06:00">06:00 asubuhi</option>
+                            <option value="07:30">07:30 asubuhi</option>
+                            <option value="08:00">08:00 asubuhi</option>
+                            <option value="10:00">10:00 mchana</option>
+                            <option value="12:00">12:00 mchana</option>
+                            <option value="14:00">14:00 mchana</option>
+                            <option value="16:00">16:00 jioni</option>
+                            <option value="18:00">18:00 jioni</option>
+                            <option value="20:00">20:00 usiku</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="paymentMethod">Njia ya malipo</label>
+                        <select id="paymentMethod" required>
+                            <option value="">Chagua njia ya malipo</option>
+                            <option value="MPESA">M-PESA</option>
+                            <option value="AIRTEL">Airtel Money</option>
+                            <option value="TIGO">Tigo Pesa</option>
+                            <option value="VISA">Visa Card</option>
+                            <option value="PAYPAL">PayPal</option>
+                            <option value="CASH">Cash (Ofisini)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ticketNumber">Namba ya tiketi (kama una)</label>
+                        <input type="text" id="ticketNumber" placeholder="Weka namba ya tiketi">
+                    </div>
+                    
+                    <div class="seat-selection-group">
+                        <button type="button" class="seat-toggle" id="seatToggle">
+                            <span class="toggle-icon">▼</span>
+                            <span class="toggle-text">Chagua kiti</span>
+                        </button>
+                        
+                        <div class="seat-container" id="seatContainer">
+                            <div class="bus-front">Mbele ya basi</div>
+                            <div class="seats-grid" id="seatsGrid"></div>
+                            
+                            <div class="seat-legend">
+                                <div><span class="legend-available"></span> Inapatikana</div>
+                                <div><span class="legend-selected"></span> Umechagua</div>
+                                <div><span class="legend-booked"></span> Imekwishabuniwa</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">Tuma maombi</button>
+                </form>
+            </section>
+            
+            <!-- Payment Section -->
+            <section class="booking-form" id="paymentSection" style="display: none;">
+                <h3>NJIA YA MALIPO</h3>
+                <p>Chagua njia unayopendelea ya kulipa</p>
+                
+                <div class="payment-methods">
+                    <div class="payment-method" data-method="mpesa">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/M-PESA_LOGO-01.svg/1200px-M-PESA_LOGO-01.svg.png" alt="M-PESA">
+                        <p>M-PESA</p>
+                    </div>
+                    
+                    <div class="payment-method" data-method="airtel">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Airtel_Money.svg/1200px-Airtel_Money.svg.png" alt="Airtel Money">
+                        <p>Airtel Money</p>
+                    </div>
+                    
+                    <div class="payment-method" data-method="tigo">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Tigo_Pesa.svg/1200px-Tigo_Pesa.svg.png" alt="Tigo Pesa">
+                        <p>Tigo Pesa</p>
+                    </div>
+                    
+                    <div class="payment-method" data-method="visa">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/2560px-Visa_Inc._logo.svg.png" alt="Visa">
+                        <p>Visa Card</p>
+                    </div>
+                    
+                    <div class="payment-method" data-method="paypal">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/PayPal.svg/2560px-PayPal.svg.png" alt="PayPal">
+                        <p>PayPal</p>
+                    </div>
+                </div>
+                
+                <!-- M-PESA Payment Form -->
+                <div class="payment-form" id="mpesaForm">
+                    <h4>Malipo kupitia M-PESA</h4>
+                    <p>Utapokea ombi la malipo kwenye simu yako</p>
+                    <input type="tel" placeholder="Weka namba yako ya M-PESA (07XXXXXXXX)" pattern="[0-9]{10}" required>
+                    <button class="confirm-payment" id="confirmMpesa">Hakikisha malipo kupitia M-PESA</button>
+                </div>
+                
+                <!-- Airtel Money Payment Form -->
+                <div class="payment-form" id="airtelForm">
+                    <h4>Malipo kupitia Airtel Money</h4>
+                    <p>Utapokea ombi la malipo kwenye simu yako</p>
+                    <input type="tel" placeholder="Weka namba yako ya Airtel Money (07XXXXXXXX)" pattern="[0-9]{10}" required>
+                    <button class="confirm-payment" id="confirmAirtel">Hakikisha malipo kupitia Airtel Money</button>
+                </div>
+                
+                <!-- Tigo Pesa Payment Form -->
+                <div class="payment-form" id="tigoForm">
+                    <h4>Malipo kupitia Tigo Pesa</h4>
+                    <p>Utapokea ombi la malipo kwenye simu yako</p>
+                    <input type="tel" placeholder="Weka namba yako ya Tigo Pesa (07XXXXXXXX)" pattern="[0-9]{10}" required>
+                    <button class="confirm-payment" id="confirmTigo">Hakikisha malipo kupitia Tigo Pesa</button>
+                </div>
+                
+                <!-- Visa Payment Form -->
+                <div class="payment-form" id="visaForm">
+                    <h4>Malipo kupitia Visa Card</h4>
+                    <div class="form-group">
+                        <label for="cardNumber">Card Number</label>
+                        <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cardName">Name on Card</label>
+                        <input type="text" id="cardName" placeholder="John Doe" required>
+                    </div>
+                    <div style="display: flex; gap: 15px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="expiry">Expiry Date</label>
+                            <input type="text" id="expiry" placeholder="MM/YY" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="cvv">CVV</label>
+                            <input type="text" id="cvv" placeholder="123" required>
+                        </div>
+                    </div>
+                    <button class="confirm-payment" id="confirmVisa">Pay with Visa</button>
+                </div>
+                
+                <!-- PayPal Payment Form -->
+                <div class="payment-form" id="paypalForm">
+                    <h4>Malipo kupitia PayPal</h4>
+                    <p>Utaelekezwa kwenye tovuti ya PayPal kukamilisha malipo</p>
+                    <button class="confirm-payment" id="confirmPaypal" style="background: #003087;">
+                        <i class="fab fa-paypal"></i> Continue with PayPal
+                    </button>
+                </div>
+                
+                <!-- Payment Status -->
+                <div class="payment-status status-pending" id="paymentStatus" style="display: none;">
+                    <i class="fas fa-spinner fa-spin status-icon"></i>
+                    <div>
+                        <h4>Processing Payment</h4>
+                        <p>Please wait while we process your payment</p>
+                    </div>
+                </div>
+            </section>
+            
+             <!-- Group Booking Discounts Section -->
+            <section class="discount-section">
+                <h3>Group Booking Discounts</h3>
+                <p>Traveling with a group? Enjoy special discounts when you book together:</p>
+                
+                <div class="discount-levels">
+                    <div class="discount-level">
+                        <h4>5-9 Passengers</h4>
+                        <div class="discount-percentage">5% OFF</div>
+                        <p>Perfect for families and small groups</p>
+                    </div>
+                    <div class="discount-level">
+                        <h4>10-19 Passengers</h4>
+                        <div class="discount-percentage">10% OFF</div>
+                        <p>Great for school trips and clubs</p>
+                    </div>
+                    <div class="discount-level">
+                        <h4>20+ Passengers</h4>
+                        <div class="discount-percentage">15% OFF</div>
+                        <p>Ideal for corporate and large groups</p>
+                    </div>
+                </div>
+                
+                <button class="submit-btn" style="margin-top: 20px;">Request Group Booking</button>
+            </section>
+             <!-- Countdown Timer -->
+            <div class="countdown-timer">
+                <span class="timer-text">Your seats are reserved for:</span>
+                <span class="timer-display" id="countdown">10:00</span>
+            </div>
+            
+            <!-- Live Seat Availability -->
+            <div class="seat-availability">
+                <div class="availability-indicator"></div>
+                <span>12 seats available on this bus</span>
+            </div>
+             <!-- ======= CONTACT INFO (MOVED UP) ======= -->
+            <section class="contact-info" style="margin: 30px auto; max-width: 800px;">
+                <h3 style="text-align: center;">TUNAHUDUMIA!</h3>
+                <div class="contact-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="contact-card">
+                        <div class="contact-icon"><i class="fas fa-phone-alt"></i></div>
+                        <h4>Piga Simu</h4>
+                        <p>0712345678</p>
+                        <p>06123456789</p>
+                    </div>
+                    <div class="contact-card">
+                        <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
+                        <h4>Ofisi Yetu</h4>
+                        <p>Shekilango, Dar es Salaam</p>
+                    </div>
+                    <div class="contact-card">
+                        <div class="contact-icon"><i class="fas fa-clock"></i></div>
+                        <h4>Muda wa Huduma</h4>
+                        <p>06:00 - 22:00<br>Kila siku</p>
+                    </div>
+                </div>
+            </section>
+            
+            <section class="download-section">
+                <a href="#" class="download-btn">
+                    <i class="fab fa-google-play"></i>
+                    <div class="download-text">
+                        <span class="small-text">GET IT ON</span>
+                        <span class="store-name">Google Play</span>
+                    </div>
+                </a>
+                
+                <a href="#" class="download-btn">
+                    <i class="fab fa-apple"></i>
+                    <div class="download-text">
+                        <span class="small-text">Download on the</span>
+                        <span class="store-name">App Store</span>
+                    </div>
+                </a>
+            </section>
+        </main>
+    </div>
+    
+    <footer>
+        © 2025, All rights reserved.
+    </footer>
+    
+    <!-- User Dashboard (Hidden by default, shown after login) -->
+    <div id="userDashboard" style="display: none;">
+        <div class="user-dashboard">
+            <aside class="user-sidebar">
+                <div class="user-profile">
+                    <div class="user-avatar">JD</div>
+                    <div>
+                        <div class="user-name">John Doe</div>
+                        <div class="user-email">john.doe@example.com</div>
+                    </div>
+                </div>
+                
+                <ul class="user-menu">
+                    <li><a href="#" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                    <li><a href="#"><i class="fas fa-ticket-alt"></i> My Tickets</a></li>
+                    <li><a href="#"><i class="fas fa-history"></i> Trip History</a></li>
+                    <li><a href="#"><i class="fas fa-user"></i> Profile</a></li>
+                    <li><a href="#"><i class="fas fa-cog"></i> Settings</a></li>
+                    <li><a href="#"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                </ul>
+            </aside>
+            
+            <main class="user-content">
+                <h2 class="dashboard-title">My Dashboard</h2>
+                
+                <div class="upcoming-trips">
+                    <h3>Upcoming Trips</h3>
+                    
+                    <div class="trip-card">
+                        <div class="trip-info">
+                            <h4>Dar es Salaam to Arusha</h4>
+                            <p>BM COACH • 15 July 2025 • 08:00 AM</p>
+                            <p>Seats: 12A, 12B</p>
+                            <p>Booking Ref: SUPERY-2025-789456</p>
+                        </div>
+                        <div class="trip-actions">
+                            <button class="trip-btn download-btn"><i class="fas fa-download"></i> Download</button>
+                            <button class="trip-btn cancel-btn"><i class="fas fa-times"></i> Cancel</button>
+                        </div>
+                    </div>
+                    
+                    <div class="trip-card">
+                        <div class="trip-info">
+                            <h4>Arusha to Dar es Salaam</h4>
+                            <p>BM COACH • 20 July 2025 • 02:00 PM</p>
+                            <p>Seat: 8C</p>
+                            <p>Booking Ref: SUPERY-2025-789457</p>
+                        </div>
+                        <div class="trip-actions">
+                            <button class="trip-btn download-btn"><i class="fas fa-download"></i> Download</button>
+                            <button class="trip-btn cancel-btn"><i class="fas fa-times"></i> Cancel</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="past-trips">
+                    <h3>Past Trips</h3>
+                    
+                    <div class="trip-card">
+                        <div class="trip-info">
+                            <h4>Dar es Salaam to Dodoma</h4>
+                            <p>SHABIBY LINE • 10 June 2025 • 07:30 AM</p>
+                            <p>Seat: 5A</p>
+                            <p>Booking Ref: SUPERY-2025-789123</p>
+                        </div>
+                        <div class="trip-actions">
+                            <button class="trip-btn download-btn"><i class="fas fa-download"></i> Receipt</button>
+                            <button class="trip-btn" style="background: #3498db; color: white;"><i class="fas fa-star"></i> Rate</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- Admin Panel (Hidden by default) -->
+    <div id="adminPanel" style="display: none;">
+        <div class="admin-panel">
+            <aside class="admin-sidebar">
+                <div class="user-profile">
+                    <div class="user-avatar">A</div>
+                    <div>
+                        <div class="user-name">Admin</div>
+                        <div class="user-email">admin@superybuses.co.tz</div>
+                    </div>
+                </div>
+                
+                <ul class="admin-menu">
+                    <li><a href="#" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                    <li><a href="#"><i class="fas fa-bus"></i> Buses</a></li>
+                    <li><a href="#"><i class="fas fa-route"></i> Routes</a></li>
+                    <li><a href="#"><i class="fas fa-ticket-alt"></i> Bookings</a></li>
+                    <li><a href="#"><i class="fas fa-users"></i> Customers</a></li>
+                    <li><a href="#"><i class="fas fa-chart-line"></i> Reports</a></li>
+                    <li><a href="#"><i class="fas fa-cog"></i> Settings</a></li>
+                </ul>
+            </aside>
+            
+            <main class="admin-content">
+                <div class="admin-title">
+                    <h2>Bus Management</h2>
+                    <button class="add-new"><i class="fas fa-plus"></i> Add New Bus</button>
+                </div>
+                
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Bus Name</th>
+                            <th>Route</th>
+                            <th>Capacity</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>BM COACH</td>
+                            <td>Dar - Arusha</td>
+                            <td>40</td>
+                            <td>Active</td>
+                            <td>
+                                <button class="action-btn edit-btn"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete-btn"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>SHABIBY LINE</td>
+                            <td>Dar - Dodoma</td>
+                            <td>45</td>
+                            <td>Active</td>
+                            <td>
+                                <button class="action-btn edit-btn"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete-btn"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>HAPPY NATION</td>
+                            <td>Dar - Bukoba</td>
+                            <td>38</td>
+                            <td>Maintenance</td>
+                            <td>
+                                <button class="action-btn edit-btn"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete-btn"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </main>
+        </div>
+    </div>
+    
+    <div id="busModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalBusName"></h2>
+            <div class="modal-details">
+                <p><strong>Route:</strong> <span id="modalBusRoute"></span></p>
+                <p><strong>Price:</strong> <span id="modalBusPrice"></span></p>
+                <p><strong>Departure Time:</strong> <span id="modalBusTime"></span></p>
+                <p><strong>Amenities:</strong> <span id="modalBusAmenities"></span></p>
+                <button class="book-btn">Book This Bus</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Malipo yamefanikiwa!</h2>
+            <div class="modal-details">
+                <p>Umefanikiwa kufanya booking yako. Tiketi imetumwa kwenye email yako.</p>
+                <p><strong>Namba ya kumbukumbu:</strong> <span id="bookingRef">SUPERY-2025-789456</span></p>
+                <button class="book-btn" id="closePaymentModal">Maliza</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="ticketModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Your Ticket</h2>
+            <div class="modal-details">
+                <div style="border: 1px dashed #ccc; padding: 20px; margin-bottom: 20px;">
+                    <h3 style="text-align: center; color: var(--primary-blue);">SUPERY BUSES</h3>
+                    <p style="text-align: center; margin-bottom: 20px;">Luxury Bus Travel</p>
+                    
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <div>
+                            <p><strong>Booking Reference:</strong> SUPERY-2025-789456</p>
+                            <p><strong>Passenger:</strong> John Doe</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <p><strong>Date:</strong> 15 July 2025</p>
+                            <p><strong>Departure:</strong> 08:00 AM</p>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <div>
+                            <p><strong>From:</strong> Dar es Salaam</p>
+                            <p><strong>To:</strong> Arusha</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <p><strong>Bus:</strong> BM COACH</p>
+                            <p><strong>Seat:</strong> 12A</p>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 20px;">
+                        <div id="ticketQrCode" style="display: inline-block; padding: 10px; border: 1px solid #eee;"></div>
+                    </div>
+                    
+                    <p style="text-align: center; margin-top: 20px; font-size: 12px;">
+                        Please present this ticket when boarding the bus
+                    </p>
+                </div>
+                
+                <button class="book-btn" id="printTicket"><i class="fas fa-print"></i> Print Ticket</button>
+                <button class="book-btn" id="downloadTicket" style="background: #2c3e50; margin-top: 10px;"><i class="fas fa-download"></i> Download PDF</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Leaflet map
+            const map = L.map('routeMap').setView([-6.3690, 34.8888], 6);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            
+            // Add markers for major cities
+            const cities = [
+                { name: "Dar es Salaam", coords: [-6.7924, 39.2083] },
+                { name: "Dodoma", coords: [-6.1630, 35.7516] },
+                { name: "Arusha", coords: [-3.3869, 36.6830] },
+                { name: "Mwanza", coords: [-2.5167, 32.9000] },
+                { name: "Mbeya", coords: [-8.9000, 33.4500] },
+                { name: "Bukoba", coords: [-1.3317, 31.8122] },
+                { name: "Tanga", coords: [-5.0667, 39.1000] },
+                { name: "Morogoro", coords: [-6.8242, 37.6636] }
+            ];
+            
+            cities.forEach(city => {
+                L.marker(city.coords).addTo(map)
+                    .bindPopup(city.name);
+            });
+            
+            // Add routes
+            const routes = [
+                { from: [-6.7924, 39.2083], to: [-3.3869, 36.6830], color: "#3498db" }, // Dar to Arusha
+                { from: [-6.7924, 39.2083], to: [-6.1630, 35.7516], color: "#2ecc71" }, // Dar to Dodoma
+                { from: [-6.7924, 39.2083], to: [-2.5167, 32.9000], color: "#e74c3c" }, // Dar to Mwanza
+                { from: [-6.7924, 39.2083], to: [-8.9000, 33.4500], color: "#f39c12" }, // Dar to Mbeya
+                { from: [-6.7924, 39.2083], to: [-1.3317, 31.8122], color: "#9b59b6" }  // Dar to Bukoba
+            ];
+            
+            routes.forEach(route => {
+                L.polyline([route.from, route.to], { color: route.color }).addTo(map);
+            });
+            
+            // Map bus names to their routes
+            const busRoutes = {
+                "HAPPY NATION": { from: "DAR", to: "BUK" },
+                "SHABIBY LINE": { from: "DAR", to: "DOD" },
+                "ABOOD": { from: "DAR", to: "BUK" },
+                "CITY BOYS": { from: "BUK", to: "MBE" },
+                "KATARAMA": { from: "DAR", to: "MWA" },
+                "BM COACH": { from: "DAR", to: "ARU" }
+            };
+            
+            // Bus data with amenities
+            const buses = {
+                "HAPPY NATION": {
+                    route: "Dar es Salaam to Bukoba",
+                    price: "TSH 70,000/-",
+                    time: "7:00 AM",
+                    amenities: "WiFi, Charging Ports, Reclining Seats, AC"
+                },
+                "SHABIBY LINE": {
+                    route: "Dar es Salaam to Dodoma",
+                    price: "TSH 90,000/-",
+                    time: "8:30 AM",
+                    amenities: "WiFi, Charging Ports, Reclining Seats, AC, Snacks"
+                },
+                "ABOOD": {
+                    route: "Dar es Salaam to Bukoba",
+                    price: "TSH 70,000/-",
+                    time: "9:00 AM",
+                    amenities: "WiFi, Charging Ports, Reclining Seats"
+                },
+                "CITY BOYS": {
+                    route: "Bukoba to Mbeya",
+                    price: "TSH 60,000/-",
+                    time: "6:30 AM",
+                    amenities: "Charging Ports, Reclining Seats, AC"
+                },
+                "KATARAMA": {
+                    route: "Dar es Salaam to Mwanza",
+                    price: "TSH 50,000/-",
+                    time: "7:30 AM",
+                    amenities: "Reclining Seats, AC"
+                },
+                "BM COACH": {
+                    route: "Dar es Salaam to Arusha",
+                    price: "TSH 65,000/-",
+                    time: "8:00 AM",
+                    amenities: "WiFi, Charging Ports, Reclining Seats, AC, Entertainment"
+                }
+            };
+
+            // Make bus cards clickable and populate form
+            document.querySelectorAll('.bus-card').forEach(card => {
+                card.style.cursor = 'pointer';
+                card.addEventListener('click', function() {
+                    const busName = this.querySelector('.bus-name').textContent;
+                    const route = busRoutes[busName];
+                    
+                    if (route) {
+                        // Set the form values
+                        document.getElementById('from').value = route.from;
+                        document.getElementById('to').value = route.to;
+                        document.getElementById('busNumber').value = busName;
+                        
+                        // Scroll to the form
+                        document.querySelector('.booking-form').scrollIntoView({
+                            behavior: 'smooth'
+                        });
+                        
+                        // Optional: Highlight the form
+                        const form = document.querySelector('.booking-form');
+                        form.style.boxShadow = '0 0 0 2px #3498db';
+                        setTimeout(() => {
+                            form.style.boxShadow = 'var(--card-shadow)';
+                        }, 2000);
+                    }
+                });
+            });
+
+            // Modal functionality
+            const modal = document.getElementById("busModal");
+            const paymentModal = document.getElementById("paymentModal");
+            const ticketModal = document.getElementById("ticketModal");
+            const span = document.querySelectorAll(".close");
+            
+            document.querySelectorAll('.bus-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const busName = this.querySelector('.bus-name').textContent;
+                    const busData = buses[busName];
+                    
+                    if (!busData) {
+                        alert("Maelezo ya basi hayapatikani");
+                        return;
+                    }
+                    
+                    document.getElementById("modalBusName").textContent = busName;
+                    document.getElementById("modalBusRoute").textContent = busData.route;
+                    document.getElementById("modalBusPrice").textContent = busData.price;
+                    document.getElementById("modalBusTime").textContent = busData.time;
+                    document.getElementById("modalBusAmenities").textContent = busData.amenities;
+                    
+                    modal.style.display = "block";
+                });
+            });
+
+            span.forEach(btn => {
+                btn.onclick = function() {
+                    modal.style.display = "none";
+                    paymentModal.style.display = "none";
+                    ticketModal.style.display = "none";
+                }
+            });
+
+            window.onclick = function(event) {
+                if (event.target == modal) {
+                    modal.style.display = "none";
+                }
+                if (event.target == paymentModal) {
+                    paymentModal.style.display = "none";
+                }
+                if (event.target == ticketModal) {
+                    ticketModal.style.display = "none";
+                }
+            }
+            
+            // Seat selection functionality
+            const seatToggle = document.getElementById('seatToggle');
+            const seatContainer = document.getElementById('seatContainer');
+            const seatsGrid = document.getElementById('seatsGrid');
+            
+            // Generate seats immediately when page loads (but keep hidden)
+            generateSeats();
+            
+            // Toggle seat visibility
+            seatToggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                const isHidden = seatContainer.style.display === 'none';
+                seatContainer.style.display = isHidden ? 'block' : 'none';
+                this.querySelector('.toggle-icon').textContent = isHidden ? '▲' : '▼';
+            });
+            
+            // Seat generation function with 4 seats per row (2 on each side)
+            function generateSeats() {
+                seatsGrid.innerHTML = '';
+                
+                // Create 10 rows with 4 seats each (2 left, 2 right)
+                for (let row = 1; row <= 10; row++) {
+                    // Left side seats
+                    const seatLeft1 = createSeat(row, 'A');
+                    const seatLeft2 = createSeat(row, 'B');
+                    
+                    // Right side seats
+                    const seatRight1 = createSeat(row, 'C');
+                    const seatRight2 = createSeat(row, 'D');
+                    
+                    seatsGrid.appendChild(seatLeft1);
+                    seatsGrid.appendChild(seatLeft2);
+                    seatsGrid.appendChild(seatRight1);
+                    seatsGrid.appendChild(seatRight2);
+                }
+            }
+            
+            function createSeat(row, letter) {
+                const seat = document.createElement('div');
+                seat.className = 'seat';
+                seat.textContent = `${row}${letter}`;
+                seat.dataset.seat = `${row}${letter}`;
+                
+                // Randomly mark some seats as booked (20% chance)
+                if (Math.random() < 0.2) {
+                    seat.classList.add('booked');
+                } else {
+                    seat.addEventListener('click', function() {
+                        this.classList.toggle('selected');
+                    });
+                }
+                
+                return seat;
+            }
+            
+            // Booking form submission
+            document.getElementById('bookingForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Validate form
+                const from = document.getElementById('from').value;
+                const to = document.getElementById('to').value;
+                const date = document.getElementById('date').value;
+                const passengerName = document.getElementById('passengerName').value;
+                const phoneNumber = document.getElementById('phoneNumber').value;
+                const busNumber = document.getElementById('busNumber').value;
+                const departureTime = document.getElementById('departureTime').value;
+                const paymentMethod = document.getElementById('paymentMethod').value;
+                
+                if (!from || !to || !date || !passengerName || !phoneNumber || !busNumber || !departureTime || !paymentMethod) {
+                    alert('Tafadhali jaza sehemu zote zinazohitajika');
+                    return;
+                }
+                
+                // Check if at least one seat is selected
+                const selectedSeats = document.querySelectorAll('.seat.selected');
+                if (selectedSeats.length === 0) {
+                    alert('Tafadhali chagua kiti angalau kimoja');
+                    return;
+                }
+                
+                // Show payment section
+                document.getElementById('paymentSection').style.display = 'block';
+                
+                // Scroll to payment section
+                document.getElementById('paymentSection').scrollIntoView({
+                    behavior: 'smooth'
+                });
+                
+                // Start countdown timer
+                startCountdown(10 * 60); // 10 minutes
+            });
+            
+            // Payment method selection
+            const paymentMethods = document.querySelectorAll('.payment-method');
+            const paymentForms = {
+                mpesa: document.getElementById('mpesaForm'),
+                airtel: document.getElementById('airtelForm'),
+                tigo: document.getElementById('tigoForm'),
+                visa: document.getElementById('visaForm'),
+                paypal: document.getElementById('paypalForm')
+            };
+            
+            paymentMethods.forEach(method => {
+                method.addEventListener('click', function() {
+                    // Remove selected class from all methods
+                    paymentMethods.forEach(m => m.classList.remove('selected'));
+                    
+                    // Add selected class to clicked method
+                    this.classList.add('selected');
+                    
+                    // Hide all payment forms
+                    Object.values(paymentForms).forEach(form => form.classList.remove('active'));
+                    
+                    // Show selected payment form
+                    const methodType = this.getAttribute('data-method');
+                    paymentForms[methodType].classList.add('active');
+                });
+            });
+            
+            // Payment confirmation
+            document.getElementById('confirmMpesa').addEventListener('click', function() {
+                processPayment('M-PESA');
+            });
+            
+            document.getElementById('confirmAirtel').addEventListener('click', function() {
+                processPayment('Airtel Money');
+            });
+            
+            document.getElementById('confirmTigo').addEventListener('click', function() {
+                processPayment('Tigo Pesa');
+            });
+            
+            document.getElementById('confirmVisa').addEventListener('click', function() {
+                processPayment('Visa Card');
+            });
+            
+            document.getElementById('confirmPaypal').addEventListener('click', function() {
+                processPayment('PayPal');
+            });
+            
+            document.getElementById('closePaymentModal').addEventListener('click', function() {
+                paymentModal.style.display = 'none';
+                // Reset form
+                document.getElementById('bookingForm').reset();
+                document.getElementById('paymentSection').style.display = 'none';
+                // Reset seats
+                document.querySelectorAll('.seat.selected').forEach(seat => {
+                    seat.classList.remove('selected');
+                });
+            });
+            
+            function processPayment(method) {
+                const paymentStatus = document.getElementById('paymentStatus');
+                paymentStatus.style.display = 'flex';
+                
+                // Show processing status
+                paymentStatus.className = 'payment-status status-pending';
+                paymentStatus.innerHTML = `
+                    <i class="fas fa-spinner fa-spin status-icon"></i>
+                    <div>
+                        <h4>Processing ${method} Payment</h4>
+                        <p>Please wait while we process your payment</p>
+                    </div>
+                `;
+                
+                // Simulate API call delay
+                setTimeout(() => {
+                    // Show success status
+                    paymentStatus.className = 'payment-status status-success';
+                    paymentStatus.innerHTML = `
+                        <i class="fas fa-check-circle status-icon"></i>
+                        <div>
+                            <h4>Payment Successful</h4>
+                            <p>Your ${method} payment was processed successfully</p>
+                        </div>
+                    `;
+                    
+                    // Show success modal after short delay
+                    setTimeout(() => {
+                        paymentModal.style.display = 'block';
+                        
+                        // Generate random booking reference
+                        document.getElementById('bookingRef').textContent = 
+                            'SUPERY-' + new Date().getFullYear() + '-' + Math.floor(100000 + Math.random() * 900000);
+                    }, 1000);
+                    
+                }, 3000);
+            }
+            
+            // Notification functionality
+            const notificationBtn = document.getElementById('notificationBtn');
+            const notificationDropdown = document.getElementById('notificationDropdown');
+            
+            notificationBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                notificationDropdown.classList.toggle('show');
+            });
+            
+            // Close dropdown when clicking elsewhere
+            document.addEventListener('click', function() {
+                notificationDropdown.classList.remove('show');
+            });
+            
+            // Mark all as read functionality
+            document.querySelector('.mark-all-read').addEventListener('click', function() {
+                document.querySelectorAll('.notification-item.unread').forEach(item => {
+                    item.classList.remove('unread');
+                });
+                document.querySelector('.notification-badge').style.display = 'none';
+            });
+            
+            // More Button Functionality
+            const moreBtn = document.getElementById('moreBtn');
+            const moreDropdown = document.getElementById('moreDropdown');
+            
+            moreBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                moreDropdown.classList.toggle('show');
+                // Close notification dropdown if open
+                if (notificationDropdown) notificationDropdown.classList.remove('show'); 
+            });
+            
+            // Close when clicking elsewhere
+            document.addEventListener('click', function() {
+                if (moreDropdown) moreDropdown.classList.remove('show');
+            });
+            
+            // Handle "Book This Bus" button click
+            document.querySelector('.book-btn').addEventListener('click', function() {
+                // Hide the bus details modal
+                document.getElementById('busModal').style.display = 'none';
+                
+                // Show the payment section
+                document.getElementById('paymentSection').style.display = 'block';
+                
+                // Scroll to payment section
+                document.getElementById('paymentSection').scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+            
+            // Modal functionality for more options
+            document.querySelectorAll('[data-modal]').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const modalId = this.getAttribute('data-modal') + 'Modal';
+                    document.getElementById(modalId).style.display = 'block';
+                    // Close dropdown
+                    moreDropdown.classList.remove('show');
+                });
+            });
+
+            // Close modals
+            document.querySelectorAll('.close-modal').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.closest('.modal').style.display = 'none';
+                });
+            });
+
+            // Close when clicking outside modal
+            window.addEventListener('click', function(e) {
+                if (e.target.classList.contains('modal')) {
+                    e.target.style.display = 'none';
+                }
+            });
+
+            // Star rating functionality
+            document.querySelectorAll('.star-rating i').forEach(star => {
+                star.addEventListener('click', function() {
+                    const rating = parseInt(this.getAttribute('data-rating'));
+                    const stars = this.parentElement.querySelectorAll('i');
+                    
+                    stars.forEach((s, index) => {
+                        if (index < rating) {
+                            s.classList.add('active');
+                        } else {
+                            s.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            // Submit rating
+            document.querySelector('.submit-rating').addEventListener('click', function() {
+                const activeStars = document.querySelectorAll('.star-rating i.active').length;
+                if (activeStars > 0) {
+                    alert('Thank you for your ' + activeStars + '-star rating!');
+                    document.getElementById('rateModal').style.display = 'none';
+                } else {
+                    alert('Please select a rating');
+                }
+            });
+
+            // Copy link functionality
+            document.querySelector('.copy-link').addEventListener('click', function() {
+                const input = document.getElementById('shareUrl');
+                input.select();
+                document.execCommand('copy');
+                
+                const originalText = this.textContent;
+                this.textContent = 'Copied!';
+                setTimeout(() => {
+                    this.textContent = originalText;
+                }, 2000);
+            });
+
+            // Share buttons functionality
+            document.getElementById('shareFacebook').addEventListener('click', function() {
+                const shareUrl = 'https://superybuses.co.tz';
+                const shareText = 'Check out Supery Buses - Tanzania\'s premier luxury bus service!';
+                window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(shareText)}`, '_blank', 'width=600,height=400');
+            });
+            
+            document.getElementById('shareWhatsapp').addEventListener('click', function() {
+                const shareUrl = 'https://superybuses.co.tz';
+                const shareText = 'Check out Supery Buses - Tanzania\'s premier luxury bus service!';
+                window.open(`https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`, '_blank', 'width=600,height=400');
+            });
+            
+            document.getElementById('shareTwitter').addEventListener('click', function() {
+                const shareUrl = 'https://superybuses.co.tz';
+                const shareText = 'Check out Supery Buses - Tanzania\'s premier luxury bus service!';
+                window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, '_blank', 'width=600,height=400');
+            });
+
+            // Save settings
+            document.querySelector('.save-settings').addEventListener('click', function() {
+                alert('Settings saved successfully!');
+                document.getElementById('settingsModal').style.display = 'none';
+            });
+            
+            // Countdown timer
+            function startCountdown(duration) {
+                let timer = duration, minutes, seconds;
+                const countdownElement = document.getElementById('countdown');
+                
+                const interval = setInterval(function() {
+                    minutes = parseInt(timer / 60, 10);
+                    seconds = parseInt(timer % 60, 10);
+                    
+                    minutes = minutes < 10 ? "0" + minutes : minutes;
+                    seconds = seconds < 10 ? "0" + seconds : seconds;
+                    
+                    countdownElement.textContent = minutes + ":" + seconds;
+                    
+                    if (--timer < 0) {
+                        clearInterval(interval);
+                        countdownElement.textContent = "Expired";
+                        // Optionally reset the form or take other action
+                    }
+                }, 1000);
+            }
+            
+            // User authentication tabs
+            const authTabs = document.querySelectorAll('.auth-tab');
+            const authForms = document.querySelectorAll('.auth-form');
+            
+            authTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    authTabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show corresponding form
+                    authForms.forEach(form => {
+                        form.classList.remove('active');
+                        if (form.id === tabId + 'Form') {
+                            form.classList.add('active');
+                        }
+                    });
+                });
+            });
+            
+            // Forgot password
+            document.getElementById('forgotPassword').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('authModal').style.display = 'none';
+                document.getElementById('forgotModal').style.display = 'block';
+            });
+            
+            // Back to login from forgot password
+            document.getElementById('backToLogin').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('forgotModal').style.display = 'none';
+                document.getElementById('authModal').style.display = 'block';
+            });
+            
+            // Show login modal when clicking on user avatar (demo purposes)
+            document.querySelector('.user-avatar').addEventListener('click', function() {
+                document.getElementById('authModal').style.display = 'block';
+            });
+            
+            // Demo login functionality
+            document.getElementById('login').addEventListener('submit', function(e) {
+                e.preventDefault();
+                document.getElementById('authModal').style.display = 'none';
+                document.getElementById('userDashboard').style.display = 'block';
+                document.getElementById('adminPanel').style.display = 'none';
+            });
+            
+            // Demo signup functionality
+            document.getElementById('signup').addEventListener('submit', function(e) {
+                e.preventDefault();
+                document.getElementById('authModal').style.display = 'none';
+                document.getElementById('otpModal').style.display = 'block';
+            });
+            
+            // OTP verification
+            document.getElementById('otpForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                document.getElementById('otpModal').style.display = 'none';
+                document.getElementById('userDashboard').style.display = 'block';
+                document.getElementById('adminPanel').style.display = 'none';
+            });
+            
+            // Show ticket modal
+            document.querySelector('.download-btn').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('ticketModal').style.display = 'block';
+            });
+            
+            // Print ticket
+            document.getElementById('printTicket').addEventListener('click', function() {
+                window.print();
+            });
+            
+            // Download ticket as PDF (simulated)
+            document.getElementById('downloadTicket').addEventListener('click', function() {
+                alert('Ticket downloaded as PDF');
+            });
+            
+            // Admin login (demo purposes)
+            document.querySelector('.admin-sidebar .user-avatar').addEventListener('click', function() {
+                document.getElementById('authModal').style.display = 'block';
+                document.getElementById('loginForm').classList.add('active');
+                document.getElementById('signupForm').classList.remove('active');
+                document.querySelector('.auth-tab[data-tab="login"]').classList.add('active');
+                document.querySelector('.auth-tab[data-tab="signup"]').classList.remove('active');
+            });
+            
+            // Demo admin login with specific credentials
+            document.getElementById('login').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const email = this.querySelector('input[type="email"]').value;
+                
+                if (email.includes('admin')) {
+                    document.getElementById('authModal').style.display = 'none';
+                    document.getElementById('adminPanel').style.display = 'block';
+                    document.getElementById('userDashboard').style.display = 'none';
+                } else {
+                    document.getElementById('authModal').style.display = 'none';
+                    document.getElementById('userDashboard').style.display = 'block';
+                    document.getElementById('adminPanel').style.display = 'none';
+                }
+            });
+            
+            // Live seat availability update (simulated with WebSocket)
+            function simulateSeatAvailability() {
+                const availabilityElement = document.querySelector('.availability-indicator');
+                const seatsText = document.querySelector('.seat-availability span');
+                
+                // Simulate random seat availability changes
+                setInterval(() => {
+                    const availableSeats = Math.floor(Math.random() * 20) + 1;
+                    seatsText.textContent = `${availableSeats} seats available on this bus`;
+                    
+                    if (availableSeats > 10) {
+                        availabilityElement.className = 'availability-indicator';
+                    } else if (availableSeats > 5) {
+                        availabilityElement.className = 'availability-indicator low';
+                    } else {
+                        availabilityElement.className = 'availability-indicator none';
+                    }
+                }, 5000);
+            }
+            
+            simulateSeatAvailability();
+            
+            // Browser notifications
+            function checkNotificationSupport() {
+                if (!("Notification" in window)) {
+                    console.log("This browser does not support desktop notification");
+                } else if (Notification.permission === "granted") {
+                    // Already granted
+                } else if (Notification.permission !== "denied") {
+                    Notification.requestPermission().then(permission => {
+                        if (permission === "granted") {
+                            new Notification("Supery Buses", {
+                                body: "Thank you for enabling notifications!",
+                                icon: "https://superybuses.co.tz/logo.png"
+                            });
+                        }
+                    });
+                }
+            }
+            
+            // Check notification support on page load
+            checkNotificationSupport();
+            
+            // Simulate browser notification for booking updates
+            setTimeout(() => {
+                if (Notification.permission === "granted") {
+                    new Notification("Supery Buses", {
+                        body: "Your booking for Dar to Arusha is confirmed!",
+                        icon: "https://superybuses.co.tz/logo.png"
+                    });
+                }
+            }, 15000);
+            
+            // Carbon offset toggle functionality
+            const carbonToggle = document.getElementById('carbonOffsetToggle');
+            carbonToggle.addEventListener('change', function() {
+                if (this.checked) {
+                    alert('Thank you for choosing to offset your carbon footprint! TZS 2,000 will be added to your ticket price to support environmental initiatives.');
+                }
+            });
+            
+            // Group booking button functionality
+            document.querySelector('.discount-section .submit-btn').addEventListener('click', function() {
+                alert('Please contact our customer service at 0712345678 or email groups@superybuses.co.tz to arrange your group booking and receive your discount.');
+            });
+        });
+        // Review Button Functionality
+const reviewBtn = document.getElementById('reviewBtn');
+const reviewDropdown = document.getElementById('reviewDropdown');
+const closeReviews = document.querySelector('.close-reviews');
+
+reviewBtn.addEventListener('click', function(e) {
+  e.stopPropagation();
+  reviewDropdown.classList.toggle('show');
+  // Close other dropdowns if open
+  if (notificationDropdown) notificationDropdown.classList.remove('show');
+  if (moreDropdown) moreDropdown.classList.remove('show');
+});
+
+closeReviews.addEventListener('click', function() {
+  reviewDropdown.classList.remove('show');
+});
+
+// Close when clicking elsewhere
+document.addEventListener('click', function() {
+  reviewDropdown.classList.remove('show');
+});
+// Toggle menu visibility
+document.getElementById('menuToggle').addEventListener('click', function() {
+  document.getElementById('mainMenu').classList.toggle('show');
+});
+
+// Show content for each menu item
+function showContent(id) {
+  const allContents = document.querySelectorAll('.menu-content');
+  allContents.forEach(content => {
+    content.style.display = 'none';
+  });
+  document.getElementById(id).style.display = 'block';
+}
+
+// Toggle sections visibility
+document.getElementById('toggleSections').addEventListener('click', function() {
+  // Your section toggling logic here
+});
+
+
+    </script>
+</body>
+</html>
